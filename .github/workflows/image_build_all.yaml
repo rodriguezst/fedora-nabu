@@ -1,4 +1,4 @@
-name: build-manjaro-stable
+name: build-fedora
 on:
   workflow_dispatch:
 #  schedule:
@@ -116,9 +116,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        DEVICE: [generic-efi]
-        EDITION: [gnome,kde-plasma,plasma-mobile,plasma-mobile-dev,phosh,mate,xfce,minimal]
-        BRANCH: [stable]
+        EDITION: ["Workstation"]
+        URL: ["https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/aarch64/images/Fedora-Workstation-41-1.4.aarch64.raw.xz"]
     steps:
       - uses: actions/checkout@v4
       -
@@ -143,31 +142,20 @@ jobs:
           cp built_qbootctl/qbootctl overlay/usr/local/bin
           chmod +x overlay/usr/local/bin/qbootctl
           find overlay
-      -
-        id: image-build
-        uses: manjaro-arm/rootfs@master
-        with:
-          device: ${{ matrix.device }}
-          edition: ${{ matrix.edition }}
-          branch: ${{ matrix.branch }}
-          version: ${{ matrix.branch }}-${{ steps.time.outputs.time }}
-          arm-profiles-repo: 'https://github.com/rodriguezst/manjaro-arm-profiles'
-          #gpg-key: ${{ secrets.CI_GPG_SECRET }}
-          #gpg-passphrase: ${{ secrets.CI_GPG_PASSPHRASE }}
-      -
-        name: Image customizations for nabu
+      - 
+        name: Download raw image
+        shell: bash
         run: |
+          wget "${{ matrix.URL }}" -O ${{ matrix.EDITION }}.raw.xz
           sudo apt update && sudo apt install fdisk
-          NEW_PATH=$(echo ${{ env.FILE_PATH }} | sed 's/${{ matrix.DEVICE }}/nabu/')
-          mv ${{ env.FILE_PATH }} $NEW_PATH
-          sudo ./scripts/update_fs.sh $NEW_PATH ${{ matrix.EDITION }}
+          sudo ./scripts/update_fs.sh ${{ matrix.EDITION }}.raw.xz ${{ matrix.EDITION }}
       -
         name: Upload built artifacts
         uses: actions/upload-artifact@v4
         if: success()
         with:
           # Artifact name
-          name: image-${{ matrix.EDITION }}-${{ matrix.BRANCH }}
+          name: image-${{ matrix.EDITION }}
           path: |
             *-rootfs.img.xz
             *-esp.img.xz
@@ -189,23 +177,10 @@ jobs:
 
       - name: Write release body
         run: |
-          echo "The following Manjaro editions were successfuly built:" > ${{ github.workspace }}/RELEASE.md
+          echo "The following Fedora editions were successfuly built:" > ${{ github.workspace }}/RELEASE.md
           cd ./artifacts && ls -1 . >> ${{ github.workspace }}/RELEASE.md && cd ../
           sed -i 's/^image-/* /' ${{ github.workspace }}/RELEASE.md
           echo "**Build Log**: [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> ${{ github.workspace }}/RELEASE.md
-      -
-        name: Make release
-        uses: softprops/action-gh-release@v2.0.6
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ steps.time.outputs.time }}-${{ github.run_id }}
-          body_path: ${{ github.workspace }}/RELEASE.md
-          name: Manjaro ARM Stable ${{ steps.time.outputs.time }}
-          draft: false
-          prerelease: false
-          files: |
-            artifacts/**/*.xz
       - 
         name: Make release
         uses: ncipollo/release-action@v1
@@ -213,7 +188,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag: ${{ steps.time.outputs.time }}-stable-${{ github.run_id }}
-          name: Manjaro ARM Stable (${{ steps.time.outputs.time }})
+          name: Fedora (${{ steps.time.outputs.time }})
           bodyFile: ${{ github.workspace }}/RELEASE.md
           draft: false
           prerelease: false

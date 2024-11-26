@@ -36,14 +36,13 @@ if ! uname -m | grep -q aarch64; then
   echo ':aarch64ld:M::\x7fELF\x02\x01\x01\x03\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\xb7:\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff:/qemu-aarch64-static:' | tee /proc/sys/fs/binfmt_misc/register > /dev/null
 fi
 
-# Enter the chroot environment and remove the linux61 package using pacman
-chroot $ROOTFS_DIR pacman --noconfirm -R linux61
+# Enter the chroot environment and remove the kernel package using dnf
+chroot $ROOTFS_DIR dnf remove -y kernel
 
 # Install packages
-chroot $ROOTFS_DIR pacman-key --init
-chroot $ROOTFS_DIR pacman-key --populate archlinuxarm manjaro manjaro-arm
-chroot $ROOTFS_DIR pacman -Syyu rmtfs pd-mapper tqftpserv --noconfirm --noprogressbar
-chroot $ROOTFS_DIR systemctl enable qrtr-ns pd-mapper tqftpserv rmtfs
+chroot $ROOTFS_DIR dnf copr enable -y nik012003/nabu-support
+chroot $ROOTFS_DIR dnf install -y rmtfs tqftpserv
+chroot $ROOTFS_DIR systemctl enable tqftpserv rmtfs
 
 # Add files from the overlay directory to the rootfs directory
 rsync -a --chown=root:root overlay/ $ROOTFS_DIR/
@@ -53,11 +52,11 @@ chroot $ROOTFS_DIR systemctl enable qbootctl config-wlan0-mac
 
 # Regenerate initramfs and build UKI image for EFI booting
 INSTALLED_KERNEL=$(ls overlay/usr/lib/modules/)
-chroot $ROOTFS_DIR mkinitcpio --generate /boot/initramfs-linux.img --kernel $INSTALLED_KERNEL
+chroot $ROOTFS_DIR dracut /boot/initramfs-linux.img $INSTALLED_KERNEL
 KERNEL="/boot/vmlinuz-$INSTALLED_KERNEL"
 DEVICETREE="/boot/dtb-$INSTALLED_KERNEL"
 INITRAMFS="/boot/initramfs-linux.img"
-chroot $ROOTFS_DIR pacman -Syyu systemd-ukify --noconfirm --noprogressbar
+chroot $ROOTFS_DIR dnf install -y systemd-ukify
 # UKI needs ARM64 kernel images to be uncompressed
 cp $ROOTFS_DIR/$KERNEL Image.gz && gunzip -d Image.gz && mv Image "$ROOTFS_DIR/boot/Image-$INSTALLED_KERNEL"
 # Generated UKI image is named grubaa64.efi to match the hardcoded paths in https://github.com/BigfootACA/simple-init/blob/master/src/boot/efi_path.c

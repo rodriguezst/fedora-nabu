@@ -16,8 +16,8 @@ fi
 
 # Read the partition list with fdisk
 PARTITIONS=$(fdisk -lu "$IMG_FILE" | grep "^$IMG_FILE")
-EFI_PARTITION=$(echo "$PARTITIONS" | grep "EFI")
-ROOTFS_PARTITION=$(echo "$PARTITIONS" | grep "filesystem")
+EFI_PARTITION=$(echo "$PARTITIONS" | grep "^${IMG_FILE}1")
+ROOTFS_PARTITION=$(echo "$PARTITIONS" | grep "^${IMG_FILE}3")
 
 echo "Partitions found in $IMG_FILE:"
 echo "$PARTITIONS"
