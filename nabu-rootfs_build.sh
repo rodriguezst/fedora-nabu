@@ -51,12 +51,12 @@ mkfs.ext4 "$ROOTFS_IMAGE"
 mkdir -p "$ROOTDIR"
 mount -o loop "$ROOTFS_IMAGE" "$ROOTDIR"
 
-# Download and extract Ubuntu base
-echo "Downloading Ubuntu base system..."
-UBUNTU_BASE="ubuntu-base-$VERSION-base-arm64.tar.gz"
-wget "https://cdimage.ubuntu.com/ubuntu-base/releases/$VERSION/release/$UBUNTU_BASE"
-tar xzf "$UBUNTU_BASE" -C "$ROOTDIR"
-rm "$UBUNTU_BASE"
+# Download and extract Fedora base
+echo "Downloading Fedora 42 base system..."
+FEDORA_BASE="Fedora-Container-Base-42-aarch64.tar.xz"
+wget "https://download.fedoraproject.org/pub/fedora/linux/releases/42/Container/aarch64/images/$FEDORA_BASE"
+tar xf "$FEDORA_BASE" -C "$ROOTDIR"
+rm "$FEDORA_BASE"
 
 # Mount necessary filesystems
 echo "Mounting system directories..."
@@ -87,25 +87,24 @@ fi
 
 # Configure package installation environment
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:\$PATH
-export DEBIAN_FRONTEND=noninteractive
+ 
 
 # Update and install packages
 echo "Installing packages..."
-chroot "$ROOTDIR" apt update
-chroot "$ROOTDIR" apt upgrade -y
+chroot "$ROOTDIR" dnf -y update
+chroot "$ROOTDIR" dnf -y upgrade
 
 # Install desktop environment and core packages
 echo "Installing desktop environment..."
-chroot "$ROOTDIR" apt install -y \
+chroot "$ROOTDIR" dnf -y install \
     bash-completion \
     sudo \
-    ssh \
+    openssh-server \
     nano \
-    u-boot-tools- \
-    ubuntu-desktop-minimal \
-    dpkg-dev \
+    uboot-tools \
+    fedora-workstation-repositories \
     gnome-initial-setup \
-    cloud-init-
+    cloud-init
 
 # Install device-specific packages
 echo "Installing device-specific packages..."
@@ -116,11 +115,11 @@ sed -i '/ConditionKernelVersion/d' "$ROOTDIR/lib/systemd/system/pd-mapper.servic
 
 # Install device-specific packages
 echo "Installing device packages..."
-cp "xiaomi-nabu-debs"/*-xiaomi-nabu.deb "$ROOTDIR/tmp/"
+cp "xiaomi-nabu-rpms"/*-xiaomi-nabu.rpm "$ROOTDIR/tmp/"
 for pkg in linux firmware alsa; do
-    chroot "$ROOTDIR" dpkg -i "/tmp/$pkg-xiaomi-nabu.deb"
+    chroot "$ROOTDIR" rpm -i "/tmp/$pkg-xiaomi-nabu.rpm"
 done
-rm "$ROOTDIR/tmp"/*-xiaomi-nabu.deb
+rm "$ROOTDIR/tmp"/*-xiaomi-nabu.rpm
 
 # Configure fstab
 cat > "$ROOTDIR/etc/fstab" << EOF
@@ -133,7 +132,7 @@ mkdir -p "$ROOTDIR/var/lib/gdm3"
 touch "$ROOTDIR/var/lib/gdm3/run-initial-setup"
 
 # Clean up package cache
-chroot "$ROOTDIR" apt clean
+chroot "$ROOTDIR" dnf clean all
 
 # Remove previously created resolv.conf
 rm -rf "$ROOTDIR/etc/resolv.conf"

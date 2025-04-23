@@ -8,7 +8,7 @@ KERNEL_REPO="https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git"
 KERNEL_BRANCH="v6.14.3"
 BUILD_DIR="linux"
 DTB_PATH="qcom/sm8150-xiaomi-nabu.dtb"
-DEBIAN_PACKAGES=(
+RPM_PACKAGES=(
     "linux-xiaomi-nabu"
     "firmware-xiaomi-nabu"
     "alsa-xiaomi-nabu"
@@ -80,13 +80,13 @@ ukify build \
     --cmdline="console=tty0 root=PARTLABEL=linux quiet splash" \
     --uname="$_kernel_version" \
     --devicetree="../linux-xiaomi-nabu/boot/dtb-$_kernel_version" \
-    --secureboot-private-key="../sb.key" \
-    --secureboot-certificate="../sb.crt" \
     --output="../uki-$_kernel_version.efi"
+    #--secureboot-private-key="../sb.key" \
+    #--secureboot-certificate="../sb.crt" \
 
 # Update package version
 echo "Updating package version..."
-sed -i "s/Version:.*/Version: ${_kernel_version}/" "../linux-xiaomi-nabu/DEBIAN/control"
+sed -i "s/^Version:.*/Version: ${_kernel_version}/" "linux-xiaomi-nabu/linux-xiaomi-nabu.spec"
 
 # Install kernel modules
 echo "Installing kernel modules..."
@@ -97,15 +97,15 @@ rm -f "../linux-xiaomi-nabu/lib/modules/"*"/build"
 # Return to parent directory
 cd ..
 
-# Build Debian packages
-echo "Building Debian packages..."
-for package in "${DEBIAN_PACKAGES[@]}"; do
+# Build RPM packages
+echo "Building RPM packages..."
+for package in "${RPM_PACKAGES[@]}"; do
     echo "Building package: $package"
-    if [ ! -d "$package" ]; then
-        echo "Error: Package directory $package not found" >&2
+    if [ ! -f "$package/$package.spec" ]; then
+        echo "Error: Spec file for package $package not found" >&2
         exit 1
     fi
-    dpkg-deb --build --root-owner-group "$package"
+    rpmbuild -bb "$package/$package.spec" --define "_topdir $(pwd)/rpmbuild" || exit 1
 done
 
 echo "Build complete!"
