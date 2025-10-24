@@ -49,7 +49,7 @@ jobs:
           echo "KERNEL_VERSION=$_kernel_version" >> $GITHUB_ENV
 
       - name: Upload built artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           # Artifact name
           name: built_kernel
@@ -102,7 +102,7 @@ jobs:
             ubuntu:latest \
             bash run-in-docker.sh
       - name: Upload built artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           # Artifact name
           name: built_qbootctl
@@ -151,7 +151,7 @@ jobs:
           sudo ./scripts/update_fs.sh ${{ matrix.EDITION }}.raw.xz ${{ matrix.EDITION }}
       -
         name: Upload built artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         if: success()
         with:
           # Artifact name
