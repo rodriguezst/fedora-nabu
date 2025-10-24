@@ -126,11 +126,11 @@ jobs:
         with:
           format: 'YYYYMMDD'
       - 
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           pattern: built_kernel
       - 
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           pattern: built_qbootctl
       - 
@@ -170,7 +170,7 @@ jobs:
         with:
           format: 'YYYYMMDD'
       - name: Download image artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           pattern: 'image-*'
           path: ./artifacts
